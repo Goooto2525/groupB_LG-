@@ -2,6 +2,7 @@ package jp.ac.meijou.android.groupb_lg_;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -110,8 +111,8 @@ public class HomeActivity extends AppCompatActivity {
         textTime.setText(timeString);
         textComment.setText(comment);
 
-        // ストリーク(連続達成日数)。今は仮の数値。後で保存データと連動させます。
-        int streakDays = 5;
+        // ストリーク(連続達成日数)
+        int streakDays = AppPrefs.getStreakDays(this);
         textStreak.setText(streakDays + "日目");
     }
 
@@ -120,9 +121,9 @@ public class HomeActivity extends AppCompatActivity {
         ProgressBar progressBar = findViewById(R.id.progressBarRoutine);
         TextView textProgressCount = findViewById(R.id.textProgressCount);
 
-        // 仮のデータ(完了数 / 全体数)。後でToDoリストの実データと連動させます。
-        int completed = 0;
-        int total = 6;
+        String todayStr = java.time.LocalDate.now().toString();
+        int completed = AppPrefs.getCompletedCountForDate(this, todayStr);
+        int total = 7;
         int percent = (int) ((completed / (float) total) * 100);
 
         progressBar.setProgress(percent);
@@ -138,8 +139,10 @@ public class HomeActivity extends AppCompatActivity {
         textNextTaskName.setText("起床");
         textNextTaskTime.setText("08:00 〜 08:30");
 
-        findViewById(R.id.buttonTimer).setOnClickListener(v ->
-                Toast.makeText(this, "集中タイマー", Toast.LENGTH_SHORT).show());
+        findViewById(R.id.buttonTimer).setOnClickListener(v -> {
+            Intent intent = new Intent(this, TimerActivity.class);
+            startActivity(intent);
+        });
 
         findViewById(R.id.buttonComplete).setOnClickListener(v ->
                 Toast.makeText(this, "タスクを完了", Toast.LENGTH_SHORT).show());
@@ -147,23 +150,41 @@ public class HomeActivity extends AppCompatActivity {
 
     // メニュー(ショートカット)のクリック処理
     private void setupMenu() {
-        LinearLayout menuTodoList = findViewById(R.id.menuTodoList);
-        LinearLayout menuCalendar = findViewById(R.id.menuCalendar);
-        LinearLayout menuAppLock = findViewById(R.id.menuAppLock);
+        View menuTodoList = findViewById(R.id.menuTodoList);
+        View cardTodoList = findViewById(R.id.cardTodoList);
+        View menuCalendar = findViewById(R.id.menuCalendar);
+        View cardCalendar = findViewById(R.id.cardCalendar);
+        View menuAppLock = findViewById(R.id.menuAppLock);
+        View cardAppLock = findViewById(R.id.cardAppLock);
 
-        menuTodoList.setOnClickListener(v -> {
-            Intent intent = new Intent(this, TodoListActivity.class);
+        View.OnClickListener openTodoListener = v -> {
+            Intent intent = new Intent(this, TodoActivity.class);
             startActivity(intent);
-        });
+        };
+        if (menuTodoList != null) menuTodoList.setOnClickListener(openTodoListener);
+        if (cardTodoList != null) cardTodoList.setOnClickListener(openTodoListener);
 
-        menuCalendar.setOnClickListener(v -> {
-            Intent intent = new Intent(this, CalendarActivity.class);
+        View.OnClickListener openCalendarListener = v -> {
+            Intent intent = new Intent(this, CalendarActivity_1.class);
             startActivity(intent);
-        });
+        };
+        if (menuCalendar != null) menuCalendar.setOnClickListener(openCalendarListener);
+        if (cardCalendar != null) cardCalendar.setOnClickListener(openCalendarListener);
 
-        menuAppLock.setOnClickListener(v -> {
-            Intent intent = new Intent(this, AppLockActivity.class);
+        View.OnClickListener openAppLockListener = v -> {
+            Intent intent = new Intent(this, MainActivity.class);
             startActivity(intent);
-        });
+        };
+        if (menuAppLock != null) menuAppLock.setOnClickListener(openAppLockListener);
+        if (cardAppLock != null) cardAppLock.setOnClickListener(openAppLockListener);
+
+        View.OnClickListener openStatsListener = v -> {
+            Intent intent = new Intent(this, StatsActivity.class);
+            startActivity(intent);
+        };
+        View menuStats = findViewById(R.id.menuStats);
+        View cardStats = findViewById(R.id.cardStats);
+        if (menuStats != null) menuStats.setOnClickListener(openStatsListener);
+        if (cardStats != null) cardStats.setOnClickListener(openStatsListener);
     }
 }

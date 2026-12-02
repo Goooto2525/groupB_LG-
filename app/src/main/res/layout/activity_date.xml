@@ -2,10 +2,11 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F4F6F9"
-    tools:context=".Date">
+    tools:context=".TodoActivity">
 
     <!-- スクロール領域（スケジュール部分はここでスクロール） -->
     <ScrollView
@@ -113,16 +114,29 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <Button
+                android:id="@+id/btnAddCustomTask"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/purple_main"
+                android:text="＋ タスクを追加"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                app:cornerRadius="20dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/cardStatus" />
+
             <!-- タスク一覧コンテナ -->
             <LinearLayout
                 android:id="@+id/layoutTaskList"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardStatus">
+                app:layout_constraintTop_toBottomOf="@id/btnAddCustomTask">
 
                 <!-- タスク 1 (【完了済み状態】のイメージ：ボタンが消えて専用表示に切り替わっている) -->
                 <androidx.cardview.widget.CardView

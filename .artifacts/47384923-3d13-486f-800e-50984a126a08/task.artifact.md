@@ -1,0 +1,5 @@
+- `[ ]` Task 1: 集中タイマー機能（TimerActivity & レイアウト作成・HomeActivity連携）
+- `[ ]` Task 2: ToDoタスクの追加機能（ダイアログおよびDate画面への動的追加）
+- `[ ]` Task 3: アプリ制限設定の保存（SharedPreferencesによる永続化）
+- `[ ]` Task 4: 統計・振り返り画面の作成（StatsActivity）
+- `[ ]` Task 5: 結合テスト・ビルド検証

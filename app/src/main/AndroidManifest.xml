@@ -12,7 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GroupB_LG">
         <activity
-            android:name=".MainActivity"
+            android:name=".HomeActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -22,7 +22,23 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".Date"
+            android:name=".MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".TodoActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".CalendarActivity_1"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".TimerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".StatsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

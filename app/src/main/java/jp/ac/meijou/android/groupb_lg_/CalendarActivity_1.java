@@ -1,5 +1,6 @@
 package jp.ac.meijou.android.groupb_lg_;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
@@ -8,6 +9,7 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -23,7 +25,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.Locale;
-import java.util.WeekFields;
+import java.time.temporal.WeekFields;
 
 public class CalendarActivity_1 extends AppCompatActivity {
 
@@ -117,15 +119,35 @@ public class CalendarActivity_1 extends AppCompatActivity {
 
         ImageButton prevMonthButton = findViewById(R.id.prevMonthButton);
         prevMonthButton.setOnClickListener(v -> {
-            YearMonth visibleMonth = calendarView.findFirstVisibleMonth().getYearMonth();
-            calendarView.smoothScrollToMonth(visibleMonth.minusMonths(1));
+            var visibleMonth = calendarView.findFirstVisibleMonth();
+            if (visibleMonth != null) {
+                calendarView.smoothScrollToMonth(visibleMonth.getYearMonth().minusMonths(1));
+            }
         });
 
         ImageButton nextMonthButton = findViewById(R.id.nextMonthButton);
         nextMonthButton.setOnClickListener(v -> {
-            YearMonth visibleMonth = calendarView.findFirstVisibleMonth().getYearMonth();
-            calendarView.smoothScrollToMonth(visibleMonth.plusMonths(1));
+            var visibleMonth = calendarView.findFirstVisibleMonth();
+            if (visibleMonth != null) {
+                calendarView.smoothScrollToMonth(visibleMonth.getYearMonth().plusMonths(1));
+            }
         });
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        if (toolbar != null) {
+            toolbar.setNavigationOnClickListener(v -> finish());
+        }
+
+        View openDayScheduleButton = findViewById(R.id.openDayScheduleButton);
+        if (openDayScheduleButton != null) {
+            openDayScheduleButton.setOnClickListener(v -> {
+                Intent intent = new Intent(this, TodoActivity.class);
+                if (selectedDate != null) {
+                    intent.putExtra("SELECTED_DATE", selectedDate.toString());
+                }
+                startActivity(intent);
+            });
+        }
     }
 
     private void updateMonthText(YearMonth yearMonth) {
