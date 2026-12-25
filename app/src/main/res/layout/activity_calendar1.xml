@@ -382,6 +382,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="＋ 予定を追加" />
+                    <Button
+                        android:id="@+id/savePresetButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="この日の予定をプリセットに保存" />
 
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
