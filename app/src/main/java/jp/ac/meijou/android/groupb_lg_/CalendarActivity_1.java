@@ -158,7 +158,7 @@ public class CalendarActivity_1 extends AppCompatActivity {
             });
         }
 
-        findViewById(R.id.addTaskButton).setOnClickListener(v -> showAddTaskDialog());
+        findViewById(R.id.addTaskButton).setOnClickListener(v -> showTaskDialog(null));
     }
 
     // 画面が表示されるたびに読み直す
@@ -210,11 +210,13 @@ public class CalendarActivity_1 extends AppCompatActivity {
             row.setText("🕒 " + task.startTime + "〜" + task.endTime + " " + task.title + lock);
             row.setTextColor(0xFF1F2937);
             row.setPadding(16, 16, 16, 16);
+            row.setOnClickListener(v -> showTaskDialog(task)); // タップで編集
             container.addView(row);
         }
     }
 
-    private void showAddTaskDialog() {
+    // target が null なら追加、予定が入っていれば編集
+    private void showTaskDialog(Task target) {
         View view = getLayoutInflater().inflate(R.layout.dialog_add_task, null);
         EditText editTitle = view.findViewById(R.id.editTitle);
         Button startButton = view.findViewById(R.id.startButton);
@@ -224,32 +226,64 @@ public class CalendarActivity_1 extends AppCompatActivity {
         startButton.setOnClickListener(v -> pickTime(startButton));
         endButton.setOnClickListener(v -> pickTime(endButton));
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("予定を追加")
+        // 編集のときは、今の内容を入れておく
+        if (target != null) {
+            editTitle.setText(target.title);
+            startButton.setText(target.startTime);
+            endButton.setText(target.endTime);
+            checkRestrict.setChecked(target.restrict);
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(target == null ? "予定を追加" : "予定を編集")
                 .setView(view)
                 .setPositiveButton("保存", null)
-                .setNegativeButton("キャンセル", null)
-                .show();
+                .setNegativeButton("キャンセル", null);
+        if (target != null) {
+            builder.setNeutralButton("削除", (d, which) -> confirmDelete(target));
+        }
+        AlertDialog dialog = builder.show();
 
         // 入力ミスのときは閉じないように、show()の後で設定する
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            Task task = new Task();
-            task.date = selectedDate.toString();
-            task.startTime = startButton.getText().toString();
-            task.endTime = endButton.getText().toString();
-            task.title = editTitle.getText().toString().trim();
-            task.restrict = checkRestrict.isChecked();
-
-            if (task.title.isEmpty() || task.endTime.compareTo(task.startTime) <= 0) {
+            String title = editTitle.getText().toString().trim();
+            String start = startButton.getText().toString();
+            String end = endButton.getText().toString();
+            if (title.isEmpty() || end.compareTo(start) <= 0) {
                 Toast.makeText(this, "名前と時間を確認してください", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            AppDatabase.getInstance(this).taskDao().insert(task);
+            // 編集のときは元の予定を書き換える（打刻の状態は残る）
+            Task task = target != null ? target : new Task();
+            task.date = selectedDate.toString();
+            task.startTime = start;
+            task.endTime = end;
+            task.title = title;
+            task.restrict = checkRestrict.isChecked();
+
+            TaskDao dao = AppDatabase.getInstance(this).taskDao();
+            if (target == null) {
+                dao.insert(task);
+            } else {
+                dao.update(task);
+            }
             refreshTaskList();
             refreshAchievement();
             dialog.dismiss();
         });
+    }
+
+    private void confirmDelete(Task task) {
+        new AlertDialog.Builder(this)
+                .setMessage("「" + task.title + "」を削除しますか？")
+                .setPositiveButton("削除", (d, which) -> {
+                    AppDatabase.getInstance(this).taskDao().delete(task);
+                    refreshTaskList();
+                    refreshAchievement();
+                })
+                .setNegativeButton("キャンセル", null)
+                .show();
     }
 
     // ボタンに表示中の時刻を初期値にして、時刻を選ぶ
