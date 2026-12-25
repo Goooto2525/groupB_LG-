@@ -369,54 +369,18 @@
                         android:textSize="12sp"
                         tools:ignore="HardcodedText" />
 
-                    <!-- ToDo 簡易タイムラインプレビューグリッド風 -->
-                    <GridLayout
+                    <LinearLayout
+                        android:id="@+id/taskListContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:columnCount="2"
-                        android:rowCount="3"
                         android:layout_marginTop="8dp"
-                        android:alignmentMode="alignBounds">
+                        android:orientation="vertical" />
 
-                        <!-- 1つ目の予定 -->
-                        <androidx.cardview.widget.CardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_columnWeight="1"
-                            android:layout_margin="4dp"
-                            app:cardCornerRadius="8dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="@color/bg_light">
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:padding="8dp"
-                                android:text="🕒 08:00〜08:30 起床..."
-                                android:textSize="11sp"
-                                android:textColor="@color/text_dark"
-                                tools:ignore="HardcodedText" />
-                        </androidx.cardview.widget.CardView>
-
-                        <!-- 2つ目の予定 -->
-                        <androidx.cardview.widget.CardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_columnWeight="1"
-                            android:layout_margin="4dp"
-                            app:cardCornerRadius="8dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="@color/bg_light">
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:padding="8dp"
-                                android:text="🕒 09:30〜12:00 趣味..."
-                                android:textSize="11sp"
-                                android:textColor="@color/text_dark"
-                                tools:ignore="HardcodedText" />
-                        </androidx.cardview.widget.CardView>
-
-                    </GridLayout>
+                    <Button
+                        android:id="@+id/addTaskButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="＋ 予定を追加" />
 
                 </LinearLayout>
             </androidx.cardview.widget.CardView>

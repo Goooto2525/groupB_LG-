@@ -1,13 +1,20 @@
 package jp.ac.meijou.android.groupb_lg_;
 
+import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
@@ -24,8 +31,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
-import java.util.Locale;
 import java.time.temporal.WeekFields;
+import java.util.List;
+import java.util.Locale;
 
 public class CalendarActivity_1 extends AppCompatActivity {
 
@@ -47,17 +55,16 @@ public class CalendarActivity_1 extends AppCompatActivity {
         });
 
         today = LocalDate.now();
-        selectedDate = today; // 初期状態は今日を選択
+        selectedDate = today;
 
         monthText = findViewById(R.id.monthText);
         selectedDateText = findViewById(R.id.selectedDateText);
         calendarView = findViewById(R.id.calendarView);
 
-        // 初期表示の日付テキスト更新
         updateSelectedDateText(selectedDate);
         updateMonthText(YearMonth.now());
 
-        // 1日分のデザインを割り当てるバインダーの設定
+        // 1日分のデザインを割り当てる
         calendarView.setDayBinder(new MonthDayBinder<DayViewContainer>() {
             @NonNull
             @Override
@@ -69,30 +76,25 @@ public class CalendarActivity_1 extends AppCompatActivity {
             public void bind(@NonNull DayViewContainer container, CalendarDay day) {
                 container.day = day;
                 container.textView.setText(String.valueOf(day.getDate().getDayOfMonth()));
-                
-                // 選択されている日付の見た目 (最優先)
+
                 if (day.getDate().equals(selectedDate)) {
-                    container.textView.setTextColor(0xFFFFFFFF); // 文字色白
-                    container.textView.setBackgroundResource(R.drawable.selected_day_bg); // 選択中（紫枠 or 塗りつぶし）
-                } 
-                // 今日（未選択時）の見た目
-                else if (day.getDate().equals(today)) {
-                    container.textView.setTextColor(0xFF6366F1); // 文字を紫色に
-                    container.textView.setBackgroundResource(R.drawable.today_bg_light); // 薄い紫の丸背景
-                } 
-                // 通常の日付
-                else {
+                    container.textView.setTextColor(0xFFFFFFFF);
+                    container.textView.setBackgroundResource(R.drawable.selected_day_bg);
+                } else if (day.getDate().equals(today)) {
+                    container.textView.setTextColor(0xFF6366F1);
+                    container.textView.setBackgroundResource(R.drawable.today_bg_light);
+                } else {
                     container.textView.setBackground(null);
                     if (day.getPosition() == DayPosition.MonthDate) {
-                        container.textView.setTextColor(0xFF1F2937); // 今月の通常日
+                        container.textView.setTextColor(0xFF1F2937);
                     } else {
-                        container.textView.setTextColor(0xFF9CA3AF); // 前後の月の日付
+                        container.textView.setTextColor(0xFF9CA3AF);
                     }
                 }
             }
         });
 
-        // 範囲と曜日の初期化設定 (前後24ヶ月を表示し、スクロール可能に)
+        // 前後24ヶ月を表示
         YearMonth currentMonth = YearMonth.now();
         YearMonth startMonth = currentMonth.minusMonths(24);
         YearMonth endMonth = currentMonth.plusMonths(24);
@@ -101,13 +103,11 @@ public class CalendarActivity_1 extends AppCompatActivity {
         calendarView.setup(startMonth, endMonth, firstDayOfWeek);
         calendarView.scrollToMonth(currentMonth);
 
-        // カレンダーをスクロール（スワイプ）したときに、上部の年月テキストも自動更新する
         calendarView.setMonthScrollListener(calendarMonth -> {
             updateMonthText(calendarMonth.getYearMonth());
             return null;
         });
 
-        // ボタンのクリックイベント追加
         findViewById(R.id.todayButton).setOnClickListener(v -> {
             LocalDate oldSelected = selectedDate;
             selectedDate = today;
@@ -148,6 +148,8 @@ public class CalendarActivity_1 extends AppCompatActivity {
                 startActivity(intent);
             });
         }
+
+        findViewById(R.id.addTaskButton).setOnClickListener(v -> showAddTaskDialog());
     }
 
     private void updateMonthText(YearMonth yearMonth) {
@@ -157,15 +159,79 @@ public class CalendarActivity_1 extends AppCompatActivity {
         }
     }
 
-    // カレンダー下部の「選択中の日付」テキスト（例: 9月4日 (金)）を更新するメソッド
     private void updateSelectedDateText(LocalDate date) {
         if (selectedDateText != null) {
             String month = String.valueOf(date.getMonthValue());
             String day = String.valueOf(date.getDayOfMonth());
             String dayOfWeek = date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.JAPANESE);
-            
             selectedDateText.setText(month + "月" + day + "日 (" + dayOfWeek + ")");
         }
+        refreshTaskList();
+    }
+
+    // 選択中の日の予定を一覧に表示する
+    private void refreshTaskList() {
+        LinearLayout container = findViewById(R.id.taskListContainer);
+        TextView countText = findViewById(R.id.todoCountText);
+        container.removeAllViews();
+
+        List<Task> tasks = AppDatabase.getInstance(this)
+                .taskDao().getByDate(selectedDate.toString());
+        countText.setText("登録されている予定 (" + tasks.size() + "件)");
+
+        for (Task task : tasks) {
+            TextView row = new TextView(this);
+            String lock = task.restrict ? " 🔒" : "";
+            row.setText("🕒 " + task.startTime + "〜" + task.endTime + " " + task.title + lock);
+            row.setTextColor(0xFF1F2937);
+            row.setPadding(16, 16, 16, 16);
+            container.addView(row);
+        }
+    }
+
+    private void showAddTaskDialog() {
+        View view = getLayoutInflater().inflate(R.layout.dialog_add_task, null);
+        EditText editTitle = view.findViewById(R.id.editTitle);
+        Button startButton = view.findViewById(R.id.startButton);
+        Button endButton = view.findViewById(R.id.endButton);
+        CheckBox checkRestrict = view.findViewById(R.id.checkRestrict);
+
+        startButton.setOnClickListener(v -> pickTime(startButton));
+        endButton.setOnClickListener(v -> pickTime(endButton));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("予定を追加")
+                .setView(view)
+                .setPositiveButton("保存", null)
+                .setNegativeButton("キャンセル", null)
+                .show();
+
+        // 入力ミスのときは閉じないように、show()の後で設定する
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            Task task = new Task();
+            task.date = selectedDate.toString();
+            task.startTime = startButton.getText().toString();
+            task.endTime = endButton.getText().toString();
+            task.title = editTitle.getText().toString().trim();
+            task.restrict = checkRestrict.isChecked();
+
+            if (task.title.isEmpty() || task.endTime.compareTo(task.startTime) <= 0) {
+                Toast.makeText(this, "名前と時間を確認してください", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            AppDatabase.getInstance(this).taskDao().insert(task);
+            refreshTaskList();
+            dialog.dismiss();
+        });
+    }
+
+    // ボタンに表示中の時刻を初期値にして、時刻を選ぶ
+    private void pickTime(Button button) {
+        String[] parts = button.getText().toString().split(":");
+        new TimePickerDialog(this, (picker, hour, minute) ->
+                button.setText(String.format(Locale.US, "%02d:%02d", hour, minute)),
+                Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), true).show();
     }
 
     // 各日のViewを保持するクラス
@@ -176,17 +242,12 @@ public class CalendarActivity_1 extends AppCompatActivity {
         public DayViewContainer(View view) {
             super(view);
             textView = view.findViewById(R.id.calendarDayText);
-            
-            // 日付マスをタップしたときの処理
+
             view.setOnClickListener(v -> {
                 if (day.getPosition() == DayPosition.MonthDate) {
                     LocalDate oldSelectedDate = selectedDate;
                     selectedDate = day.getDate();
-                    
-                    // 下部のテキストを更新
                     updateSelectedDateText(selectedDate);
-                    
-                    // 新しく選択された日と、古くなった日のリフレッシュ（色を塗り替える）
                     calendarView.notifyDateChanged(oldSelectedDate);
                     calendarView.notifyDateChanged(selectedDate);
                 }
