@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,8 +14,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
@@ -70,15 +73,22 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         setupGreetingHeader();
-        setupProgress();
-        setupNextTask();
+        setupTimerButton();
         setupMenu();
     }
+
+    // 画面が表示されるたびに、最新のデータを読み直す
     @Override
     protected void onResume() {
         super.onResume();
+        refreshHome();
+    }
+
+    private void refreshHome() {
         TextView textStreak = findViewById(R.id.textStreak);
         textStreak.setText(StreakUtil.current(this) + "日目");
+        refreshProgress();
+        refreshNextTask();
     }
 
     // ヘッダー(挨拶・時刻・コメント・ストリーク)の設定
@@ -86,7 +96,6 @@ public class HomeActivity extends AppCompatActivity {
         TextView textGreeting = findViewById(R.id.textGreeting);
         TextView textTime = findViewById(R.id.textTime);
         TextView textComment = findViewById(R.id.textComment);
-        TextView textStreak = findViewById(R.id.textStreak);
 
         Calendar calendar = Calendar.getInstance();
         int hour = calendar.get(Calendar.HOUR_OF_DAY);
@@ -119,36 +128,62 @@ public class HomeActivity extends AppCompatActivity {
 
     }
 
-    // 今日のルーティン進捗の設定
-    private void setupProgress() {
+    // 今日の進捗
+    private void refreshProgress() {
         ProgressBar progressBar = findViewById(R.id.progressBarRoutine);
         TextView textProgressCount = findViewById(R.id.textProgressCount);
 
-        String todayStr = java.time.LocalDate.now().toString();
-        int completed = AppPrefs.getCompletedCountForDate(this, todayStr);
-        int total = 7;
-        int percent = (int) ((completed / (float) total) * 100);
+        TaskDao dao = AppDatabase.getInstance(this).taskDao();
+        String today = LocalDate.now().toString();
+        int total = dao.countByDate(today);
+        int done = dao.countDoneByDate(today);
+        int percent = total == 0 ? 0 : done * 100 / total;
 
         progressBar.setProgress(percent);
-        textProgressCount.setText(completed + " / " + total + " 完了(" + percent + "%)");
+        textProgressCount.setText(done + " / " + total + " 完了(" + percent + "%)");
     }
 
-    // 次のタスクカードの設定
-    private void setupNextTask() {
+    // 次にやること（今日の未完了のうち、開始がいちばん早い予定）
+    private void refreshNextTask() {
         TextView textNextTaskName = findViewById(R.id.textNextTaskName);
         TextView textNextTaskTime = findViewById(R.id.textNextTaskTime);
+        View buttonComplete = findViewById(R.id.buttonComplete);
 
-        // 仮のデータ。後でToDoリストから「次の未完了タスク」を取得するようにします。
-        textNextTaskName.setText("起床");
-        textNextTaskTime.setText("08:00 〜 08:30");
+        TaskDao dao = AppDatabase.getInstance(this).taskDao();
+        List<Task> tasks = dao.getByDate(LocalDate.now().toString());
 
+        Task found = null;
+        for (Task task : tasks) {
+            if (!task.done) {
+                found = task;
+                break;
+            }
+        }
+
+        if (found == null) {
+            textNextTaskName.setText(tasks.isEmpty() ? "今日の予定はありません" : "すべて完了しました 🎉");
+            textNextTaskTime.setText("");
+            buttonComplete.setEnabled(false);
+            return;
+        }
+
+        Task next = found;
+        textNextTaskName.setText(next.title);
+        textNextTaskTime.setText(next.startTime + " 〜 " + next.endTime);
+        buttonComplete.setEnabled(true);
+        buttonComplete.setOnClickListener(v -> {
+            next.done = true;
+            next.doneAt = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+            dao.update(next);
+            refreshHome();
+        });
+    }
+
+    private void setupTimerButton() {
         findViewById(R.id.buttonTimer).setOnClickListener(v -> {
             Intent intent = new Intent(this, TimerActivity.class);
             startActivity(intent);
         });
-
-        findViewById(R.id.buttonComplete).setOnClickListener(v ->
-                Toast.makeText(this, "タスクを完了", Toast.LENGTH_SHORT).show());
     }
 
     // メニュー(ショートカット)のクリック処理
