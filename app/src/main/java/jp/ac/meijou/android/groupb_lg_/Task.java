@@ -15,4 +15,7 @@ public class Task {
     public boolean restrict;  // true=この時間はアプリを制限する
     public boolean done;      // true=完了打刻済み
     public String doneAt;     // 打刻した時刻 例: "07:50"
+
+    public String category;  // 例: "朝ルーティン"
+    public String memo;      // 任意のメモ
 }

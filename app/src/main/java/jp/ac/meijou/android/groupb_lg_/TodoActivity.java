@@ -73,6 +73,11 @@ public class TodoActivity extends AppCompatActivity {
 
             item.tvItemTime.setText(task.startTime + " 〜 " + task.endTime);
             item.tvItemTitle.setText(task.title);
+            item.tvItemCategory.setText(task.category);
+            item.tvItemCategory.setVisibility(task.category != null ? View.VISIBLE : View.GONE);
+            item.tvItemMemo.setText("📝 " + task.memo);
+            item.tvItemMemo.setVisibility(
+                    task.memo != null && !task.memo.isEmpty() ? View.VISIBLE : View.GONE);
             item.tvItemLock.setText(task.restrict ? "🔒 制限あり" : "🔓 制限なし");
 
             item.tvItemDone.setVisibility(task.done ? View.VISIBLE : View.GONE);
