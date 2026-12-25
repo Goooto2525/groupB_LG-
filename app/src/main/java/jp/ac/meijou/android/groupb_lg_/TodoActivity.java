@@ -89,6 +89,9 @@ public class TodoActivity extends AppCompatActivity {
                 refreshTaskList();
             });
 
+            // カードをタップすると編集
+            item.getRoot().setOnClickListener(v -> settings().showTaskDialog(task));
+
             binding.layoutTaskList.addView(item.getRoot());
         }
 
@@ -126,8 +129,14 @@ public class TodoActivity extends AppCompatActivity {
         binding.tvStatusText.setText(status);
     }
 
+    private TaskSettings settings() {
+        return new TaskSettings(this, LocalDate.parse(currentDateStr), this::refreshTaskList);
+    }
+
     private void setupNavigationButtons() {
-        binding.btnSettingsOrHome.setOnClickListener(v -> finish());
+        // 設定メニュー
+        binding.btnSettingsOrHome.setOnClickListener(v -> settings().showMenu());
+        binding.btnAddCustomTask.setOnClickListener(v -> settings().showTaskDialog(null));
 
         binding.btnGoToMain.setOnClickListener(v -> {
             Intent intent = new Intent(this, HomeActivity.class);
