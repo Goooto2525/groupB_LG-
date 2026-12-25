@@ -97,11 +97,18 @@ public class TodoActivity extends AppCompatActivity {
 
     // 終了時刻を過ぎて打刻した場合は、何分オーバーかを表示する
     private String doneText(Task task) {
-        long over = ChronoUnit.MINUTES.between(
-                LocalTime.parse(task.endTime), LocalTime.parse(task.doneAt));
-        return over > 0
-                ? "⚠️ " + task.doneAt + " 完了（" + over + "分オーバー）"
-                : "✓ " + task.doneAt + " 完了（時間内 ✨）";
+        LocalTime done = LocalTime.parse(task.doneAt);
+        LocalTime start = LocalTime.parse(task.startTime);
+        LocalTime end = LocalTime.parse(task.endTime);
+
+        if (done.isBefore(start)) {
+            return "✓ " + task.doneAt + " 早めに完了です";
+        }
+        if (done.isAfter(end)) {
+            long over = ChronoUnit.MINUTES.between(end, done);
+            return "⚠️ " + task.doneAt + " 完了（" + over + "分オーバー）ですよ";
+        }
+        return "✓ " + task.doneAt + " 時間内に完了です ✨";
     }
 
     private void updateStatusText(TaskDao dao) {
