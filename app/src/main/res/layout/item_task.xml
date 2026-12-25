@@ -27,6 +27,20 @@
             android:textSize="16sp" />
 
         <TextView
+            android:id="@+id/tvItemCategory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/purple_main"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvItemMemo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_gray"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/tvItemLock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

@@ -3,12 +3,15 @@ package jp.ac.meijou.android.groupb_lg_;
 import android.app.TimePickerDialog;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -65,7 +68,9 @@ public class TaskSettings {
         EditText editTitle = view.findViewById(R.id.editTitle);
         Button startButton = view.findViewById(R.id.startButton);
         Button endButton = view.findViewById(R.id.endButton);
-        CheckBox checkRestrict = view.findViewById(R.id.checkRestrict);
+        MaterialSwitch switchRestrict = view.findViewById(R.id.switchRestrict);
+        ChipGroup categoryGroup = view.findViewById(R.id.chipGroupCategory);
+        EditText editMemo = view.findViewById(R.id.editMemo);
 
         startButton.setOnClickListener(v -> pickTime(startButton));
         endButton.setOnClickListener(v -> pickTime(endButton));
@@ -75,13 +80,15 @@ public class TaskSettings {
             editTitle.setText(target.title);
             startButton.setText(target.startTime);
             endButton.setText(target.endTime);
-            checkRestrict.setChecked(target.restrict);
+            switchRestrict.setChecked(target.restrict);
+            editMemo.setText(target.memo);
+            checkCategory(categoryGroup, target.category);
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(target == null ? "予定を追加" : "予定を編集")
+                .setTitle(target == null ? "新しいルーティンToDo" : "予定を編集")
                 .setView(view)
-                .setPositiveButton("保存", null)
+                .setPositiveButton(target == null ? "追加する" : "保存", null)
                 .setNegativeButton("キャンセル", null);
         if (target != null) {
             builder.setNeutralButton("削除", (d, which) -> confirmDelete(target));
@@ -104,7 +111,10 @@ public class TaskSettings {
             task.startTime = start;
             task.endTime = end;
             task.title = title;
-            task.restrict = checkRestrict.isChecked();
+            task.restrict = switchRestrict.isChecked();
+            Chip chip = categoryGroup.findViewById(categoryGroup.getCheckedChipId());
+            task.category = chip.getText().toString();
+            task.memo = editMemo.getText().toString().trim();
 
             TaskDao dao = AppDatabase.getInstance(activity).taskDao();
             if (target == null) {
@@ -115,6 +125,17 @@ public class TaskSettings {
             onChanged.run();
             dialog.dismiss();
         });
+    }
+
+    // 保存されているカテゴリを選択状態にする（未設定は「その他」）
+    private void checkCategory(ChipGroup group, String category) {
+        group.check(R.id.chipOther);
+        for (int i = 0; i < group.getChildCount(); i++) {
+            Chip chip = (Chip) group.getChildAt(i);
+            if (chip.getText().toString().equals(category)) {
+                group.check(chip.getId());
+            }
+        }
     }
 
     private void confirmDelete(Task task) {
@@ -157,6 +178,8 @@ public class TaskSettings {
                         preset.endTime = task.endTime;
                         preset.title = task.title;
                         preset.restrict = task.restrict;
+                        preset.category = task.category;
+                        preset.memo = task.memo;
                         dao.insert(preset);
                     }
                     Toast.makeText(activity, "「" + name + "」を保存しました", Toast.LENGTH_SHORT).show();
@@ -212,6 +235,8 @@ public class TaskSettings {
             task.endTime = preset.endTime;
             task.title = preset.title;
             task.restrict = preset.restrict;
+            task.category = preset.category;
+            task.memo = preset.memo;
             db.taskDao().insert(task);
             added++;
         }

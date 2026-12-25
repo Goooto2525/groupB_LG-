@@ -13,4 +13,6 @@ public class Preset {
     public String endTime;
     public String title;
     public boolean restrict;
+    public String category;  // 例: "朝ルーティン"
+    public String memo;      // 任意のメモ
 }
