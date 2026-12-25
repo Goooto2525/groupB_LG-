@@ -30,7 +30,7 @@ public class StatsActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         // 実際のデータを取得して反映
-        int streakDays = AppPrefs.getStreakDays(this);
+        int streakDays = StreakUtil.current(this);
         int totalMinutes = AppPrefs.getFocusMinutes(this);
 
         int hours = totalMinutes / 60;
