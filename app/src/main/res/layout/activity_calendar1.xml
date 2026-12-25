@@ -114,6 +114,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="🔥 5日"
+                                android:id="@+id/tvCalendarStreak"
                                 android:textColor="@color/purple_main"
                                 android:textSize="14sp"
                                 android:textStyle="bold"

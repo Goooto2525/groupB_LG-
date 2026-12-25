@@ -74,6 +74,12 @@ public class HomeActivity extends AppCompatActivity {
         setupNextTask();
         setupMenu();
     }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        TextView textStreak = findViewById(R.id.textStreak);
+        textStreak.setText(StreakUtil.current(this) + "日目");
+    }
 
     // ヘッダー(挨拶・時刻・コメント・ストリーク)の設定
     private void setupGreetingHeader() {
@@ -111,9 +117,6 @@ public class HomeActivity extends AppCompatActivity {
         textTime.setText(timeString);
         textComment.setText(comment);
 
-        // ストリーク(連続達成日数)
-        int streakDays = AppPrefs.getStreakDays(this);
-        textStreak.setText(streakDays + "日目");
     }
 
     // 今日のルーティン進捗の設定

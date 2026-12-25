@@ -26,4 +26,8 @@ public interface TaskDao {
 
     @Query("SELECT COUNT(*) FROM tasks WHERE date = :date AND done = 1")
     int countDoneByDate(String date);
+
+    // 全部の予定が完了している日
+    @Query("SELECT date FROM tasks GROUP BY date HAVING SUM(done) = COUNT(*)")
+    List<String> getAchievedDates();
 }

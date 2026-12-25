@@ -8,6 +8,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,8 +33,10 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.time.temporal.WeekFields;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class CalendarActivity_1 extends AppCompatActivity {
 
@@ -42,6 +45,7 @@ public class CalendarActivity_1 extends AppCompatActivity {
     private LocalDate today;
     private LocalDate selectedDate;
     private CalendarView calendarView;
+    private Set<String> achievedDates = new HashSet<>(); // 達成した日
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,6 +80,11 @@ public class CalendarActivity_1 extends AppCompatActivity {
             public void bind(@NonNull DayViewContainer container, CalendarDay day) {
                 container.day = day;
                 container.textView.setText(String.valueOf(day.getDate().getDayOfMonth()));
+
+                // 達成した日に星を表示する
+                boolean achieved = day.getPosition() == DayPosition.MonthDate
+                        && achievedDates.contains(day.getDate().toString());
+                container.icon.setVisibility(achieved ? View.VISIBLE : View.INVISIBLE);
 
                 if (day.getDate().equals(selectedDate)) {
                     container.textView.setTextColor(0xFFFFFFFF);
@@ -152,6 +161,22 @@ public class CalendarActivity_1 extends AppCompatActivity {
         findViewById(R.id.addTaskButton).setOnClickListener(v -> showAddTaskDialog());
     }
 
+    // 画面が表示されるたびに読み直す
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshTaskList();
+        refreshAchievement();
+    }
+
+    // 達成マークと連続日数を更新する
+    private void refreshAchievement() {
+        achievedDates = new HashSet<>(AppDatabase.getInstance(this).taskDao().getAchievedDates());
+        TextView streakText = findViewById(R.id.tvCalendarStreak);
+        streakText.setText("🔥 " + StreakUtil.count(achievedDates, LocalDate.now()) + "日");
+        calendarView.notifyCalendarChanged();
+    }
+
     private void updateMonthText(YearMonth yearMonth) {
         String text = yearMonth.getYear() + "年\n" + yearMonth.getMonthValue() + "月";
         if (monthText != null) {
@@ -222,6 +247,7 @@ public class CalendarActivity_1 extends AppCompatActivity {
 
             AppDatabase.getInstance(this).taskDao().insert(task);
             refreshTaskList();
+            refreshAchievement();
             dialog.dismiss();
         });
     }
@@ -237,11 +263,13 @@ public class CalendarActivity_1 extends AppCompatActivity {
     // 各日のViewを保持するクラス
     public class DayViewContainer extends ViewContainer {
         public TextView textView;
+        public ImageView icon;
         public CalendarDay day;
 
         public DayViewContainer(View view) {
             super(view);
             textView = view.findViewById(R.id.calendarDayText);
+            icon = view.findViewById(R.id.calendarDayIcon);
 
             view.setOnClickListener(v -> {
                 if (day.getPosition() == DayPosition.MonthDate) {
