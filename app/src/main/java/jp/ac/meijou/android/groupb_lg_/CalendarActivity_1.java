@@ -1,21 +1,15 @@
 package jp.ac.meijou.android.groupb_lg_;
 
-import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
@@ -158,9 +152,9 @@ public class CalendarActivity_1 extends AppCompatActivity {
             });
         }
 
-        findViewById(R.id.addTaskButton).setOnClickListener(v -> showTaskDialog(null));
-        findViewById(R.id.savePresetButton).setOnClickListener(v -> showSavePresetDialog());
-        findViewById(R.id.applyPresetButton).setOnClickListener(v -> showPresetList());
+        findViewById(R.id.addTaskButton).setOnClickListener(v -> settings().showTaskDialog(null));
+        findViewById(R.id.savePresetButton).setOnClickListener(v -> settings().showSavePresetDialog());
+        findViewById(R.id.applyPresetButton).setOnClickListener(v -> settings().showPresetList());
     }
 
     // 画面が表示されるたびに読み直す
@@ -212,181 +206,17 @@ public class CalendarActivity_1 extends AppCompatActivity {
             row.setText("🕒 " + task.startTime + "〜" + task.endTime + " " + task.title + lock);
             row.setTextColor(0xFF1F2937);
             row.setPadding(16, 16, 16, 16);
-            row.setOnClickListener(v -> showTaskDialog(task)); // タップで編集
+            row.setOnClickListener(v -> settings().showTaskDialog(task)); // タップで編集
             container.addView(row);
         }
     }
 
-    // target が null なら追加、予定が入っていれば編集
-    private void showTaskDialog(Task target) {
-        View view = getLayoutInflater().inflate(R.layout.dialog_add_task, null);
-        EditText editTitle = view.findViewById(R.id.editTitle);
-        Button startButton = view.findViewById(R.id.startButton);
-        Button endButton = view.findViewById(R.id.endButton);
-        CheckBox checkRestrict = view.findViewById(R.id.checkRestrict);
-
-        startButton.setOnClickListener(v -> pickTime(startButton));
-        endButton.setOnClickListener(v -> pickTime(endButton));
-
-        // 編集のときは、今の内容を入れておく
-        if (target != null) {
-            editTitle.setText(target.title);
-            startButton.setText(target.startTime);
-            endButton.setText(target.endTime);
-            checkRestrict.setChecked(target.restrict);
-        }
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(target == null ? "予定を追加" : "予定を編集")
-                .setView(view)
-                .setPositiveButton("保存", null)
-                .setNegativeButton("キャンセル", null);
-        if (target != null) {
-            builder.setNeutralButton("削除", (d, which) -> confirmDelete(target));
-        }
-        AlertDialog dialog = builder.show();
-
-        // 入力ミスのときは閉じないように、show()の後で設定する
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String title = editTitle.getText().toString().trim();
-            String start = startButton.getText().toString();
-            String end = endButton.getText().toString();
-            if (title.isEmpty() || end.compareTo(start) <= 0) {
-                Toast.makeText(this, "名前と時間を確認してください", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            // 編集のときは元の予定を書き換える（打刻の状態は残る）
-            Task task = target != null ? target : new Task();
-            task.date = selectedDate.toString();
-            task.startTime = start;
-            task.endTime = end;
-            task.title = title;
-            task.restrict = checkRestrict.isChecked();
-
-            TaskDao dao = AppDatabase.getInstance(this).taskDao();
-            if (target == null) {
-                dao.insert(task);
-            } else {
-                dao.update(task);
-            }
+    // 選択中の日の設定を開くための部品
+    private TaskSettings settings() {
+        return new TaskSettings(this, selectedDate, () -> {
             refreshTaskList();
             refreshAchievement();
-            dialog.dismiss();
         });
-    }
-
-    private void confirmDelete(Task task) {
-        new AlertDialog.Builder(this)
-                .setMessage("「" + task.title + "」を削除しますか？")
-                .setPositiveButton("削除", (d, which) -> {
-                    AppDatabase.getInstance(this).taskDao().delete(task);
-                    refreshTaskList();
-                    refreshAchievement();
-                })
-                .setNegativeButton("キャンセル", null)
-                .show();
-    }
-
-    // 選択中の日の予定を、名前を付けてプリセットに保存する
-    private void showSavePresetDialog() {
-        List<Task> tasks = AppDatabase.getInstance(this)
-                .taskDao().getByDate(selectedDate.toString());
-        if (tasks.isEmpty()) {
-            Toast.makeText(this, "この日には予定がありません", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        EditText editName = new EditText(this);
-        editName.setHint("例: 平日、休日");
-        new AlertDialog.Builder(this)
-                .setTitle("プリセット名（同じ名前は上書き）")
-                .setView(editName)
-                .setPositiveButton("保存", (d, which) -> {
-                    String name = editName.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        Toast.makeText(this, "名前が空のため保存していません", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    PresetDao dao = AppDatabase.getInstance(this).presetDao();
-                    dao.deleteByName(name);
-                    for (Task task : tasks) {
-                        Preset preset = new Preset();
-                        preset.name = name;
-                        preset.startTime = task.startTime;
-                        preset.endTime = task.endTime;
-                        preset.title = task.title;
-                        preset.restrict = task.restrict;
-                        dao.insert(preset);
-                    }
-                    Toast.makeText(this, "「" + name + "」を保存しました", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("キャンセル", null)
-                .show();
-    }
-
-    // 保存したプリセットの一覧を表示する
-    private void showPresetList() {
-        List<String> names = AppDatabase.getInstance(this).presetDao().getNames();
-        if (names.isEmpty()) {
-            Toast.makeText(this, "プリセットがまだありません", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("プリセットを選ぶ")
-                .setItems(names.toArray(new String[0]), (d, which) -> confirmPreset(names.get(which)))
-                .show();
-    }
-
-    private void confirmPreset(String name) {
-        new AlertDialog.Builder(this)
-                .setMessage("「" + name + "」を" + selectedDate.getMonthValue() + "月"
-                        + selectedDate.getDayOfMonth() + "日に適用しますか？")
-                .setPositiveButton("適用", (d, which) -> applyPreset(name))
-                .setNeutralButton("プリセットを削除", (d, which) ->
-                        AppDatabase.getInstance(this).presetDao().deleteByName(name))
-                .setNegativeButton("キャンセル", null)
-                .show();
-    }
-
-    private void applyPreset(String name) {
-        AppDatabase db = AppDatabase.getInstance(this);
-        List<Task> existing = db.taskDao().getByDate(selectedDate.toString());
-        int added = 0;
-
-        for (Preset preset : db.presetDao().getByName(name)) {
-            // 同じ予定がすでにあれば追加しない（2回押しても増えない）
-            boolean exists = false;
-            for (Task task : existing) {
-                if (task.title.equals(preset.title)
-                        && task.startTime.equals(preset.startTime)
-                        && task.endTime.equals(preset.endTime)) {
-                    exists = true;
-                }
-            }
-            if (exists) continue;
-
-            Task task = new Task();
-            task.date = selectedDate.toString();
-            task.startTime = preset.startTime;
-            task.endTime = preset.endTime;
-            task.title = preset.title;
-            task.restrict = preset.restrict;
-            db.taskDao().insert(task);
-            added++;
-        }
-
-        refreshTaskList();
-        refreshAchievement();
-        Toast.makeText(this, added + "件を追加しました", Toast.LENGTH_SHORT).show();
-    }
-
-    // ボタンに表示中の時刻を初期値にして、時刻を選ぶ
-    private void pickTime(Button button) {
-        String[] parts = button.getText().toString().split(":");
-        new TimePickerDialog(this, (picker, hour, minute) ->
-                button.setText(String.format(Locale.US, "%02d:%02d", hour, minute)),
-                Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), true).show();
     }
 
     // 各日のViewを保持するクラス
